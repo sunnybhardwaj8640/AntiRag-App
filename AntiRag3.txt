@@ -1,0 +1,1219 @@
+import React, { useState } from 'react';
+import { 
+  StyleSheet, 
+  Text, 
+  View, 
+  TextInput, 
+  TouchableOpacity, 
+  ScrollView, 
+  Alert,
+  Modal,
+  FlatList,
+  Image,
+  StatusBar,
+  Dimensions
+} from 'react-native';
+import Icon from 'react-native-vector-icons/MaterialIcons';
+import AntDesign from 'react-native-vector-icons/AntDesign';
+import Feather from 'react-native-vector-icons/Feather';
+
+const { width } = Dimensions.get('window');
+
+export default function App() {
+  // Authentication state
+  const [isLogin, setIsLogin] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [studentId, setStudentId] = useState('');
+  const [phone, setPhone] = useState('');
+
+  // Complaint state
+  const [complaints, setComplaints] = useState([]);
+  const [newComplaint, setNewComplaint] = useState('');
+  const [complaintType, setComplaintType] = useState('Verbal');
+  const [showComplaintModal, setShowComplaintModal] = useState(false);
+  const [showResourcesModal, setShowResourcesModal] = useState(false);
+  const [selectedCollege, setSelectedCollege] = useState('');
+  const [showCollegeDropdown, setShowCollegeDropdown] = useState(false);
+
+  // List of colleges
+  const colleges = [
+    "Delhi University",
+    "Jawaharlal Nehru University",
+    "University of Mumbai",
+    "University of Calcutta",
+    "University of Madras",
+    "Banaras Hindu University",
+    "University of Hyderabad",
+    "Aligarh Muslim University",
+    "Indian Institute of Technology Delhi",
+    "Indian Institute of Technology Bombay",
+    "Indian Institute of Technology Madras",
+    "Indian Institute of Technology Kharagpur",
+    "Indian Institute of Technology Kanpur",
+    "Indian Institute of Science",
+    "Anna University",
+    "University of Pune",
+    "Amity University",
+    "Vellore Institute of Technology",
+    "Jadavpur University",
+    "University of Delhi"
+  ];
+
+  // Login/Signup handler
+  const handleAuth = () => {
+    if (isLogin) {
+      // Login logic
+      if (email && password) {
+        setIsLoggedIn(true);
+        // In a real app, you would verify credentials with a backend
+        Alert.alert('Success', 'Logged in successfully');
+      } else {
+        Alert.alert('Error', 'Please enter email and password');
+      }
+    } else {
+      // Signup logic
+      if (email && password && name && studentId && phone) {
+        setIsLogin(true);
+        Alert.alert('Success', 'Account created successfully. Please login.');
+        // Clear form
+        setName('');
+        setStudentId('');
+        setPhone('');
+      } else {
+        Alert.alert('Error', 'Please fill all fields');
+      }
+    }
+  };
+
+  // Submit complaint
+  const submitComplaint = () => {
+    if (newComplaint && selectedCollege) {
+      const complaint = {
+        id: Math.random().toString(36).substring(7),
+        text: newComplaint,
+        type: complaintType,
+        college: selectedCollege,
+        date: new Date().toLocaleDateString(),
+        status: 'Pending'
+      };
+      setComplaints([...complaints, complaint]);
+      setNewComplaint('');
+      setSelectedCollege('');
+      setShowComplaintModal(false);
+      Alert.alert('Success', 'Complaint submitted successfully');
+    } else {
+      Alert.alert('Error', 'Please enter your complaint and select a college');
+    }
+  };
+
+  // Render complaint item
+  const renderComplaint = ({ item }) => (
+    <View style={styles.complaintItem}>
+      <View style={styles.complaintHeader}>
+        <View style={[
+          styles.complaintTypeBadge, 
+          { backgroundColor: item.type === 'Verbal' ? '#FF9F43' : item.type === 'Physical' ? '#FF6B6B' : '#54A0FF' }
+        ]}>
+          <Text style={styles.complaintTypeText}>{item.type}</Text>
+        </View>
+        <View style={[
+          styles.statusBadge,
+          { backgroundColor: item.status === 'Resolved' ? '#2ecc71' : '#f39c12' }
+        ]}>
+          <Text style={styles.complaintStatus}>{item.status}</Text>
+        </View>
+      </View>
+      <Text style={styles.complaintCollege}>{item.college}</Text>
+      <ScrollView style={styles.complaintTextContainer}>
+        <Text style={styles.complaintText}>{item.text}</Text>
+      </ScrollView>
+      <View style={styles.complaintFooter}>
+        <View style={styles.dateContainer}>
+          <Feather name="calendar" size={14} color="#95a5a6" />
+          <Text style={styles.complaintDate}>{item.date}</Text>
+        </View>
+        <View style={styles.complaintActions}>
+          <TouchableOpacity style={styles.actionIcon}>
+            <Feather name="eye" size={16} color="#3498db" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.actionIcon}>
+            <Feather name="share" size={16} color="#3498db" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+
+  // Render college item for dropdown
+  const renderCollegeItem = ({ item }) => (
+    <TouchableOpacity 
+      style={styles.collegeItem}
+      onPress={() => {
+        setSelectedCollege(item);
+        setShowCollegeDropdown(false);
+      }}
+    >
+      <Text style={styles.collegeItemText}>{item}</Text>
+    </TouchableOpacity>
+  );
+
+  // Authentication screen
+  if (!isLoggedIn) {
+    return (
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <StatusBar backgroundColor="#e74c3c" barStyle="light-content" />
+        
+        {/* Anti-Ragging Banner with Ban Sign */}
+        <View style={styles.banner}>
+          <View style={styles.bannerContent}>
+            <View style={styles.banIconContainer}>
+              <Feather name="slash" size={40} color="#e74c3c" />
+            </View>
+            <View style={styles.bannerTextContainer}>
+              <Text style={styles.bannerTitle}>STOP RAGGING</Text>
+              <Text style={styles.bannerSubtitle}>It's a punishable offense. Report anonymously.</Text>
+            </View>
+          </View>
+        </View>
+        
+        {/* Header with decorative elements */}
+        <View style={styles.authHeader}>
+          <View style={styles.headerCircle1}></View>
+          <View style={styles.headerCircle2}></View>
+          <Image 
+            source={{ uri: 'https://i.ibb.co/4T2Nt2h/student-protection.png' }} 
+            style={styles.authImage}
+            resizeMode="contain"
+          />
+          <Text style={styles.title}>AntiRag</Text>
+          <Text style={styles.subtitle}>Stop Ragging - Protect Students</Text>
+        </View>
+        
+        <View style={styles.authContainer}>
+          <Text style={styles.authTitle}>
+            {isLogin ? 'Student Login' : 'Create Account'}
+          </Text>
+          
+          {!isLogin && (
+            <>
+              <View style={styles.inputContainer}>
+                <Feather name="user" size={20} color="#e74c3c" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Full Name"
+                  placeholderTextColor="#95a5a6"
+                  value={name}
+                  onChangeText={setName}
+                />
+              </View>
+              <View style={styles.inputContainer}>
+                <Feather name="id-card" size={20} color="#e74c3c" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Student ID"
+                  placeholderTextColor="#95a5a6"
+                  value={studentId}
+                  onChangeText={setStudentId}
+                />
+              </View>
+              <View style={styles.inputContainer}>
+                <Feather name="phone" size={20} color="#e74c3c" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Phone Number"
+                  placeholderTextColor="#95a5a6"
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                />
+              </View>
+            </>
+          )}
+          
+          <View style={styles.inputContainer}>
+            <Feather name="mail" size={20} color="#e74c3c" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Email"
+              placeholderTextColor="#95a5a6"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+          </View>
+          <View style={styles.inputContainer}>
+            <Feather name="lock" size={20} color="#e74c3c" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              placeholderTextColor="#95a5a6"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+            />
+          </View>
+          
+          <TouchableOpacity style={styles.authButton} onPress={handleAuth}>
+            <Text style={styles.authButtonText}>
+              {isLogin ? 'Login' : 'Sign Up'}
+            </Text>
+            <Feather name="arrow-right" size={20} color="#fff" style={styles.buttonIcon} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.switchAuth}
+            onPress={() => setIsLogin(!isLogin)}
+          >
+            <Text style={styles.switchAuthText}>
+              {isLogin 
+                ? "Don't have an account? " 
+                : "Already have an account? "}
+              <Text style={styles.switchAuthHighlight}>
+                {isLogin ? "Sign up" : "Login"}
+              </Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+        
+        <View style={styles.infoBox}>
+          <Feather name="info" size={24} color="#e74c3c" style={styles.infoIcon} />
+          <Text style={styles.infoTitle}>What is AntiRag?</Text>
+          <Text style={styles.infoText}>
+            AntiRag is a platform for students to report ragging incidents 
+            anonymously and seek help. Ragging is a punishable offense, and 
+            your identity will be protected.
+          </Text>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // Main dashboard
+  return (
+    <View style={styles.dashboardContainer}>
+      <StatusBar backgroundColor="#e74c3c" barStyle="light-content" />
+      
+      <View style={styles.header}>
+        <View style={styles.headerContent}>
+          <View>
+            <Text style={styles.headerTitle}>AntiRag Dashboard</Text>
+            <Text style={styles.headerSubtitle}>Welcome back, {name || 'Student'}</Text>
+          </View>
+          <TouchableOpacity onPress={() => setIsLoggedIn(false)} style={styles.logoutButton}>
+            <Feather name="log-out" size={24} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </View>
+      
+      <ScrollView style={styles.dashboard} showsVerticalScrollIndicator={false}>
+        <View style={styles.statsContainer}>
+          <View style={[styles.statCard, styles.statCard1]}>
+            <View style={styles.statIconContainer}>
+              <Feather name="file-text" size={24} color="#e74c3c" />
+            </View>
+            <Text style={styles.statNumber}>{complaints.length}</Text>
+            <Text style={styles.statLabel}>Total Complaints</Text>
+          </View>
+          <View style={[styles.statCard, styles.statCard2]}>
+            <View style={styles.statIconContainer}>
+              <Feather name="check-circle" size={24} color="#2ecc71" />
+            </View>
+            <Text style={styles.statNumber}>
+              {complaints.filter(c => c.status === 'Resolved').length}
+            </Text>
+            <Text style={styles.statLabel}>Resolved</Text>
+          </View>
+          <View style={[styles.statCard, styles.statCard3]}>
+            <View style={styles.statIconContainer}>
+              <Feather name="clock" size={24} color="#f39c12" />
+            </View>
+            <Text style={styles.statNumber}>
+              {complaints.filter(c => c.status === 'Pending').length}
+            </Text>
+            <Text style={styles.statLabel}>Pending</Text>
+          </View>
+        </View>
+        
+        <View style={styles.actionsContainer}>
+          <TouchableOpacity 
+            style={[styles.actionButton, styles.reportButton]}
+            onPress={() => setShowComplaintModal(true)}
+          >
+            <View style={styles.actionButtonContent}>
+              <View style={styles.actionIconCircle}>
+                <Feather name="plus" size={24} color="#e74c3c" />
+              </View>
+              <Text style={styles.actionButtonText}>File Complaint</Text>
+            </View>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.actionButton, styles.resourcesButton]}
+            onPress={() => setShowResourcesModal(true)}
+          >
+            <View style={styles.actionButtonContent}>
+              <View style={styles.actionIconCircle}>
+                <Feather name="help-circle" size={24} color="#3498db" />
+              </View>
+              <Text style={styles.actionButtonText}>Resources & Help</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+        
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Your Complaints</Text>
+          <TouchableOpacity>
+            <Text style={styles.seeAllText}>See All</Text>
+          </TouchableOpacity>
+        </View>
+        
+        {complaints.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Image 
+              source={{ uri: 'https://i.ibb.co/0Q8T0YD/no-complaints.png' }} 
+              style={styles.emptyStateImage}
+              resizeMode="contain"
+            />
+            <Text style={styles.emptyStateText}>No complaints yet</Text>
+            <Text style={styles.emptyStateSubtext}>
+              File a complaint if you've experienced or witnessed ragging
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={complaints}
+            renderItem={renderComplaint}
+            keyExtractor={item => item.id}
+            scrollEnabled={false}
+          />
+        )}
+      </ScrollView>
+      
+      {/* Complaint Modal */}
+      <Modal
+        visible={showComplaintModal}
+        animationType="slide"
+        transparent={true}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>File a Complaint</Text>
+              <TouchableOpacity onPress={() => setShowComplaintModal(false)}>
+                <Feather name="x" size={24} color="#7f8c8d" />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView style={styles.modalScrollView} showsVerticalScrollIndicator={false}>
+              <Text style={styles.label}>College/University</Text>
+              <TouchableOpacity 
+                style={styles.collegeSelector}
+                onPress={() => setShowCollegeDropdown(!showCollegeDropdown)}
+              >
+                <Text style={selectedCollege ? styles.collegeSelectorText : styles.collegeSelectorPlaceholder}>
+                  {selectedCollege || 'Select your college'}
+                </Text>
+                <Feather name={showCollegeDropdown ? "chevron-up" : "chevron-down"} size={20} color="#7f8c8d" />
+              </TouchableOpacity>
+              
+              {showCollegeDropdown && (
+                <View style={styles.collegeDropdown}>
+                  <FlatList
+                    data={colleges}
+                    renderItem={renderCollegeItem}
+                    keyExtractor={(item, index) => index.toString()}
+                    keyboardShouldPersistTaps="always"
+                  />
+                </View>
+              )}
+              
+              <Text style={styles.label}>Type of Ragging</Text>
+              <View style={styles.radioGroup}>
+                <TouchableOpacity 
+                  style={[
+                    styles.radioButton,
+                    complaintType === 'Verbal' && styles.radioButtonSelected
+                  ]}
+                  onPress={() => setComplaintType('Verbal')}
+                >
+                  <Text style={complaintType === 'Verbal' ? styles.radioTextSelected : styles.radioText}>
+                    Verbal
+                  </Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={[
+                    styles.radioButton,
+                    complaintType === 'Physical' && styles.radioButtonSelected
+                  ]}
+                  onPress={() => setComplaintType('Physical')}
+                >
+                  <Text style={complaintType === 'Physical' ? styles.radioTextSelected : styles.radioText}>
+                    Physical
+                  </Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={[
+                    styles.radioButton,
+                    complaintType === 'Cyber' && styles.radioButtonSelected
+                  ]}
+                  onPress={() => setComplaintType('Cyber')}
+                >
+                  <Text style={complaintType === 'Cyber' ? styles.radioTextSelected : styles.radioText}>
+                    Cyber
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              
+              <Text style={styles.label}>Complaint Details</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Describe the incident in detail (time, location, people involved)"
+                placeholderTextColor="#95a5a6"
+                value={newComplaint}
+                onChangeText={setNewComplaint}
+                multiline
+                numberOfLines={6}
+                textAlignVertical="top"
+              />
+            </ScrollView>
+            
+            <View style={styles.modalButtons}>
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.cancelButton]}
+                onPress={() => {
+                  setShowComplaintModal(false);
+                  setShowCollegeDropdown(false);
+                }}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.modalButton, styles.submitButton]}
+                onPress={submitComplaint}
+              >
+                <Text style={styles.submitButtonText}>Submit</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      
+      {/* Resources Modal */}
+      <Modal
+        visible={showResourcesModal}
+        animationType="slide"
+        transparent={true}
+      >
+        <View style={styles.modalContainer}>
+          <View style={[styles.modalContent, styles.resourcesModal]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Resources & Help</Text>
+              <TouchableOpacity onPress={() => setShowResourcesModal(false)}>
+                <Feather name="x" size={24} color="#7f8c8d" />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={styles.resourceSection}>Emergency Contacts</Text>
+              <View style={styles.contactItem}>
+                <View style={styles.contactIcon}>
+                  <Feather name="phone" size={16} color="#e74c3c" />
+                </View>
+                <View style={styles.contactInfo}>
+                  <Text style={styles.contactName}>Anti-Ragging Helpline</Text>
+                  <Text style={styles.contactNumber}>1800-180-5522</Text>
+                </View>
+              </View>
+              
+              <View style={styles.contactItem}>
+                <View style={styles.contactIcon}>
+                  <Feather name="phone" size={16} color="#e74c3c" />
+                </View>
+                <View style={styles.contactInfo}>
+                  <Text style={styles.contactName}>College Committee</Text>
+                  <Text style={styles.contactNumber}>98765-43210</Text>
+                </View>
+              </View>
+              
+              <View style={styles.contactItem}>
+                <View style={styles.contactIcon}>
+                  <Feather name="phone" size={16} color="#e74c3c" />
+                </View>
+                <View style={styles.contactInfo}>
+                  <Text style={styles.contactName}>Student Counselor</Text>
+                  <Text style={styles.contactNumber}>91234-56789</Text>
+                </View>
+              </View>
+              
+              <Text style={styles.resourceSection}>What Constitutes Ragging?</Text>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Any act that causes or is likely to cause physical or psychological harm
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Asking students to do acts they wouldn't do willingly
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Any act that violates human dignity
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Discrimination based on race, gender, etc.
+                </Text>
+              </View>
+              
+              <Text style={styles.resourceSection}>Your Rights</Text>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Right to dignity and respect
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Right to study in a safe environment
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Right to report without fear
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <View style={styles.bulletPoint} />
+                <Text style={styles.resourceText}>
+                  Right to confidentiality
+                </Text>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexGrow: 1,
+    backgroundColor: '#fefefe',
+    alignItems: 'center',
+    padding: 20,
+    paddingTop: 20,
+  },
+  // Anti-Ragging Banner
+  banner: {
+    width: '100%',
+    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 20,
+    borderWidth: 2,
+    borderColor: '#e74c3c',
+    borderStyle: 'solid',
+  },
+  bannerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  banIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(231, 76, 60, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+    transform: [{ rotate: '-45deg' }],
+  },
+  bannerTextContainer: {
+    flex: 1,
+  },
+  bannerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#e74c3c',
+    marginBottom: 5,
+  },
+  bannerSubtitle: {
+    fontSize: 14,
+    color: '#7f8c8d',
+  },
+  authHeader: {
+    alignItems: 'center',
+    marginBottom: 30,
+    width: '100%',
+  },
+  headerCircle1: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+    top: -50,
+    right: -50,
+  },
+  headerCircle2: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(231, 76, 60, 0.05)',
+    top: 0,
+    left: -30,
+  },
+  authImage: {
+    width: 120,
+    height: 120,
+    marginBottom: 10,
+  },
+  title: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#e74c3c',
+    marginBottom: 5,
+    textShadowColor: 'rgba(231, 76, 60, 0.2)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#7f8c8d',
+    marginBottom: 30,
+    textAlign: 'center',
+  },
+  authContainer: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+    marginBottom: 20,
+  },
+  authTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f9f9f9',
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 12,
+    marginBottom: 15,
+    paddingHorizontal: 15,
+  },
+  inputIcon: {
+    marginRight: 10,
+  },
+  input: {
+    flex: 1,
+    padding: 15,
+    fontSize: 16,
+    color: '#2c3e50',
+  },
+  textArea: {
+    height: 150,
+    textAlignVertical: 'top',
+  },
+  authButton: {
+    backgroundColor: '#e74c3c',
+    padding: 18,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom: 15,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    shadowColor: '#e74c3c',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  authButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  buttonIcon: {
+    marginLeft: 10,
+  },
+  switchAuth: {
+    alignItems: 'center',
+  },
+  switchAuthText: {
+    color: '#7f8c8d',
+    fontSize: 14,
+  },
+  switchAuthHighlight: {
+    color: '#e74c3c',
+    fontWeight: 'bold',
+  },
+  infoBox: {
+    width: '100%',
+    backgroundColor: 'rgba(231, 76, 60, 0.05)',
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 20,
+    alignItems: 'center',
+  },
+  infoIcon: {
+    marginBottom: 10,
+  },
+  infoTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#e74c3c',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  infoText: {
+  fontSize: 14,
+  color: '#7f8c8d',
+  flexShrink: 1,        
+  alignSelf: 'flex-start', 
+  textAlign: 'left',     
+  marginBottom: 0,      
+  marginTop: 0,
+  },
+  dashboardContainer: {
+    flex: 1,
+    backgroundColor: '#fefefe',
+  },
+  header: {
+    backgroundColor: '#e74c3c',
+    padding: 20,
+    paddingTop: 50,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 10,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: '#fff',
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    marginTop: 5,
+  },
+  logoutButton: {
+    padding: 5,
+  },
+  dashboard: {
+    flex: 1,
+    padding: 15,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  statCard: {
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    padding: 15,
+    alignItems: 'center',
+    width: '30%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  statCard1: {
+    borderTopWidth: 4,
+    borderTopColor: '#e74c3c',
+  },
+  statCard2: {
+    borderTopWidth: 4,
+    borderTopColor: '#2ecc71',
+  },
+  statCard3: {
+    borderTopWidth: 4,
+    borderTopColor: '#f39c12',
+  },
+  statIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f9f9f9',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 5,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#7f8c8d',
+    textAlign: 'center',
+  },
+  actionsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  actionButton: {
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    padding: 20,
+    width: '48%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  reportButton: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#e74c3c',
+  },
+  resourcesButton: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#3498db',
+  },
+  actionButtonContent: {
+    alignItems: 'center',
+  },
+  actionIconCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#f9f9f9',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  actionButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    textAlign: 'center',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  seeAllText: {
+    color: '#e74c3c',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 40,
+  },
+  emptyStateImage: {
+    width: 150,
+    height: 150,
+    marginBottom: 20,
+  },
+  emptyStateText: {
+    fontSize: 18,
+    color: '#7f8c8d',
+    marginBottom: 10,
+    fontWeight: '500',
+  },
+  emptyStateSubtext: {
+    fontSize: 14,
+    color: '#bdc3c7',
+    textAlign: 'center',
+  },
+  complaintItem: {
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  complaintHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  complaintTypeBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 15,
+  },
+  complaintTypeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  complaintCollege: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#e74c3c',
+    marginBottom: 10,
+  },
+  complaintTextContainer: {
+    maxHeight: 100,
+    marginBottom: 15,
+  },
+  complaintText: {
+    fontSize: 14,
+    color: '#2c3e50',
+    lineHeight: 20,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 15,
+  },
+  complaintStatus: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  complaintFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  complaintDate: {
+    fontSize: 12,
+    color: '#95a5a6',
+    marginLeft: 5,
+  },
+  complaintActions: {
+    flexDirection: 'row',
+  },
+  actionIcon: {
+    marginLeft: 15,
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 20,
+    width: '100%',
+    maxHeight: '90%',
+  },
+  modalScrollView: {
+    maxHeight: '75%',
+  },
+  resourcesModal: {
+    maxHeight: '90%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  label: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginBottom: 10,
+  },
+  // College selector styles
+  collegeSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#f9f9f9',
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 12,
+    padding: 15,
+    marginBottom: 20,
+  },
+  collegeSelectorText: {
+    fontSize: 16,
+    color: '#2c3e50',
+  },
+  collegeSelectorPlaceholder: {
+    fontSize: 16,
+    color: '#95a5a6',
+  },
+  collegeDropdown: {
+    maxHeight: 200,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eee',
+    borderRadius: 12,
+    marginBottom: 15,
+    maxHeight: 200,
+  },
+  collegeItem: {
+    padding: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  collegeItemText: {
+    fontSize: 14,
+    color: '#2c3e50',
+  },
+  radioGroup: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 15,
+  },
+  radioButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#eee',
+    backgroundColor: '#f9f9f9',
+  },
+  radioButtonSelected: {
+    backgroundColor: '#e74c3c',
+    borderColor: '#e74c3c',
+  },
+  radioText: {
+    color: '#2c3e50',
+    fontWeight: 'bold',
+  },
+  radioTextSelected: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
+  modalButton: {
+    flex: 1,
+    padding: 15,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginHorizontal: 5,
+  },
+  cancelButton: {
+    backgroundColor: '#ecf0f1',
+  },
+  cancelButtonText: {
+    color: '#2c3e50',
+    fontWeight: 'bold',
+  },
+  submitButton: {
+    backgroundColor: '#e74c3c',
+  },
+  submitButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  resourceSection: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  contactItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  contactIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  contactInfo: {
+    flex: 1,
+  },
+  contactName: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  contactNumber: {
+    fontSize: 14,
+    color: '#7f8c8d',
+  },
+  infoItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 10,
+  },
+  bulletPoint: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#e74c3c',
+    marginTop: 6,
+    marginRight: 10,
+  },
+  resourceText: {
+    fontSize: 14,
+    color: '#7f8c8d',
+    flex: 1,
+  },
+});
